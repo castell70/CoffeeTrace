@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coffe Trace — Simulador de Trazabilidad de Café</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">☕</div>
+        <div>
+          <h1>Coffe Trace</h1>
+          <p class="power">Powered by ITCPO</p>
+        </div>
+      </div>
+
+      <div class="nav">
+        <button class="active" data-section="dashboard">Resumen ejecutivo</button>
+        <button data-section="actors">Actores y fincas</button>
+        <button data-section="lots">Lotes y eventos</button>
+        <button data-section="packaging">Empaque y QR</button>
+        <button data-section="public">Consulta pública</button>
+        <button data-section="reports">Informes</button>
+        <button data-section="tools">Herramientas</button>
+      </div>
+
+      <div class="sidebar-footer">
+        <strong>Modo demo</strong>
+        <p style="margin:8px 0 0;">Los datos se guardan en <strong>localStorage</strong> del navegador. No requiere servidor ni base de datos.</p>
+        <p style="margin:10px 0 0; font-size:0.85rem; opacity:0.9;">© Carlos Alfredo Castillo Flores - ITCPO - 2026 · v3.2</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section id="dashboard" class="section">
+        <!-- Dashboard header: main title + KPIs moved here -->
+        <div style="margin-bottom:18px;">
+          <h2>Trazabilidad de café, clara y elegante</h2>
+          <p>Esta simulación permite registrar productores, fincas, lotes, transformaciones, empaque y una vista pública del producto final. Ideal para validar la experiencia antes de pasar a una base de datos real.</p>
+          <div class="hero-kpis" id="heroKpis" style="margin-top:12px;"></div>
+          <div class="stats-row" id="statsRow" style="margin-top:12px;"></div>
+        </div>
+
+        <!-- Main hero area (single column now) -->
+        <div class="hero">
+          <div>
+            <!-- kept short hero explanatory column (left content previously) -->
+            <p style="margin:0; color:var(--muted); line-height:1.6;">Explora flujos de registro, eventos y consulta pública. Usa los paneles a continuación para crear actores, fincas, lotes, eventos y productos empacados.</p>
+          </div>
+        </div>
+
+        <!-- Move the "Qué puedes hacer" card below the hero -->
+        <div class="hero-card" style="margin-top:16px;">
+          <h3 style="margin-top:0;">Qué puedes hacer</h3>
+          <div class="pill-row">
+            <span class="badge">Registro local</span>
+            <span class="badge">Lotes trazables</span>
+            <span class="badge">Eventos por etapa</span>
+            <span class="badge">QR simulado</span>
+          </div>
+
+          <!-- Small charts for executive summary -->
+          <div class="charts-row" style="display:flex; gap:10px; margin-top:12px; align-items:center;">
+            <div style="flex:1; min-width:140px;">
+              <canvas id="chartOrgs" width="300" height="160" aria-label="Distribución de actores"></canvas>
+            </div>
+            <div style="flex:1; min-width:140px;">
+              <canvas id="chartLots" width="300" height="160" aria-label="Etapas de lotes"></canvas>
+            </div>
+          </div>
+
+          <p style="margin-top:14px; color:var(--muted); line-height:1.6;">Usa primero el botón <strong>“Cargar datos demo”</strong> para explorar una cadena completa desde productor hasta bolsa final, o registra tus propios datos manualmente.</p>
+          <div class="actions">
+            <button class="btn primary" id="loadDemoBtn">Cargar datos demo</button>
+            <button class="btn secondary" id="resetBtn">Reiniciar demo</button>
+          </div>
+        </div>
+
+
+      </section>
+
+      <section id="actors" class="section hidden">
+        <div class="content-grid">
+          <div class="panel">
+            <h3>Registrar actor / organización</h3>
+            <p class="sub">Productor, beneficio, tostador, distribuidor o comercial.</p>
+            <form id="orgForm">
+              <!-- hidden id for edit mode -->
+              <input type="hidden" name="id" value="" />
+              <div class="form-grid">
+                <div class="field">
+                  <label>Nombre</label>
+                  <input name="name" placeholder="Cooperativa Los Pinos" required />
+                </div>
+                <div class="field">
+                  <label>Tipo</label>
+                  <select name="type" required>
+                    <option value="producer">Productor</option>
+                    <option value="mill">Beneficio</option>
+                    <option value="roaster">Tostador</option>
+                    <option value="exporter">Exportador</option>
+                    <option value="distributor">Distribuidor</option>
+                    <option value="retailer">Comercial</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>País</label>
+                  <input name="country" value="El Salvador" required />
+                </div>
+                <div class="field">
+                  <label>Región</label>
+                  <input name="region" placeholder="Apaneca-Ilamatepec" />
+                </div>
+
+                <!-- New fields: correo y teléfono -->
+                <div class="field">
+                  <label>Correo electrónico</label>
+                  <input name="email" type="email" placeholder="contacto@cooperativa.example" />
+                </div>
+                <div class="field">
+                  <label>Teléfono</label>
+                  <input name="phone" placeholder="+503 7000 0000" />
+                </div>
+
+                <div class="field full">
+                  <label>Dirección o referencia</label>
+                  <input name="address" placeholder="Ahuachapán, El Salvador" />
+                </div>
+              </div>
+              <div class="actions">
+                <button class="btn primary" type="submit">Guardar actor</button>
+                <button type="button" id="orgCancelEdit" class="btn ghost hidden">Cancelar edición</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3>Actores registrados</h3>
+            <p class="sub">Base operativa de la cadena de trazabilidad.</p>
+            <div id="orgList" class="list"></div>
+          </div>
+        </div>
+
+        <div class="content-grid" style="margin-top:22px;">
+          <div class="panel">
+            <h3>Registrar finca</h3>
+            <p class="sub">Asocia una finca a un productor u organización.</p>
+            <form id="farmForm">
+              <div class="form-grid">
+                <div class="field">
+                  <label>Organización propietaria</label>
+                  <select name="organizationId" id="farmOrgSelect" required></select>
+                </div>
+                <div class="field">
+                  <label>Nombre de finca</label>
+                  <input name="name" placeholder="Finca El Mirador" required />
+                </div>
+                <div class="field">
+                  <label>Municipio</label>
+                  <input name="municipality" placeholder="Ataco" />
+                </div>
+                <div class="field">
+                  <label>Altitud (msnm)</label>
+                  <input name="altitude" type="number" placeholder="1450" />
+                </div>
+
+                <!-- New important field: Número de registro de finca -->
+                <div class="field">
+                  <label>Número de registro</label>
+                  <input name="registryNumber" placeholder="Registro / Código interno" />
+                </div>
+
+                <!-- New important field: Contacto encargado de la finca -->
+                <div class="field">
+                  <label>Contacto encargado</label>
+                  <input name="contactPerson" placeholder="Nombre y/o teléfono" />
+                </div>
+
+                <div class="field">
+                  <label>Variedad principal</label>
+                  <input name="variety" placeholder="Bourbon" />
+                </div>
+                <div class="field">
+                  <label>Área (ha)</label>
+                  <input name="area" type="number" step="0.1" placeholder="5.5" />
+                </div>
+              </div>
+              <div class="actions">
+                <button class="btn primary" type="submit">Guardar finca</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3>Fincas registradas</h3>
+            <p class="sub">Origen agrícola de los lotes.</p>
+            <div id="farmList" class="list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="lots" class="section hidden">
+        <div class="content-grid">
+          <div class="panel">
+            <h3>Crear lote</h3>
+            <p class="sub">Registra el lote inicial o un lote transformado.</p>
+            <form id="lotForm">
+              <div class="form-grid">
+                <div class="field">
+                  <label>Código de lote</label>
+                  <input name="code" placeholder="SV-2026-0001" required />
+                </div>
+                <div class="field">
+                  <label>Tipo de lote</label>
+                  <select name="type" required>
+                    <option value="cherry">Cherry</option>
+                    <option value="parchment">Parchment</option>
+                    <option value="green">Green</option>
+                    <option value="roasted">Roasted</option>
+                    <option value="packaged">Packaged</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Etapa actual</label>
+                  <select name="stage" required>
+                    <option value="harvest">Cosecha</option>
+                    <option value="processing">Beneficiado</option>
+                    <option value="drying">Secado</option>
+                    <option value="milling">Trilla / Clasificación</option>
+                    <option value="roasting">Tueste</option>
+                    <option value="packaging">Empaque</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Peso (kg)</label>
+                  <input name="weight" type="number" step="0.01" placeholder="120.5" required />
+                </div>
+                <div class="field">
+                  <label>Organización responsable</label>
+                  <select name="organizationId" id="lotOrgSelect" required></select>
+                </div>
+                <div class="field">
+                  <label>Finca de origen</label>
+                  <select name="farmId" id="lotFarmSelect"></select>
+                </div>
+                <div class="field full">
+                  <label>Notas</label>
+                  <textarea name="notes" placeholder="Lote de cosecha temprana con selección manual"></textarea>
+                </div>
+              </div>
+              <div class="actions">
+                <button class="btn primary" type="submit">Guardar lote</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3>Registrar evento de lote</h3>
+            <p class="sub">Fermentación, secado, tueste, empaque o cualquier hito.</p>
+            <form id="eventForm">
+              <div class="form-grid">
+                <div class="field">
+                  <label>Lote</label>
+                  <select name="lotId" id="eventLotSelect" required></select>
+                </div>
+                <div class="field">
+                  <label>Tipo de evento</label>
+                  <select name="type" required>
+                    <option value="harvest">Cosecha</option>
+                    <option value="wash">Lavado</option>
+                    <option value="ferment">Fermentación</option>
+                    <option value="dry">Secado</option>
+                    <option value="mill">Trilla / Clasificación</option>
+                    <option value="roast">Tueste</option>
+                    <option value="pack">Empaque</option>
+                    <option value="ship">Despacho</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Fecha</label>
+                  <input name="date" type="date" required />
+                </div>
+                <div class="field">
+                  <label>Organización</label>
+                  <select name="organizationId" id="eventOrgSelect" required></select>
+                </div>
+                <div class="field full">
+                  <label>Detalle técnico</label>
+                  <textarea name="notes" placeholder="Fermentación anaeróbica 36 horas, secado en camas africanas 12 días"></textarea>
+                </div>
+              </div>
+              <div class="actions">
+                <button class="btn primary" type="submit">Guardar evento</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="content-grid" style="margin-top:22px;">
+          <div class="panel">
+            <h3>Lotes registrados</h3>
+            <p class="sub">Inventario trazable de la cadena.</p>
+            <div id="lotList" class="list"></div>
+          </div>
+          <div class="panel">
+            <h3>Consulta de trazabilidad</h3>
+            <p class="sub">Busca por código de lote o selecciona un lote existente.</p>
+            <div class="search-bar">
+              <input id="traceSearch" placeholder="Ej. SV-2026-0001" />
+              <button class="btn primary" id="traceBtn">Consultar</button>
+            </div>
+            <div id="traceView" class="trace-view"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="packaging" class="section hidden">
+        <div class="content-grid">
+          <div class="panel">
+            <h3>Crear producto empacado</h3>
+            <p class="sub">Genera una presentación final y un identificador público.</p>
+            <form id="packageForm">
+              <div class="form-grid">
+                <div class="field">
+                  <label>Lote base</label>
+                  <select name="lotId" id="packageLotSelect" required></select>
+                </div>
+                <div class="field">
+                  <label>SKU</label>
+                  <input name="sku" placeholder="CAFE-250G-ESP" required />
+                </div>
+                <div class="field">
+                  <label>Código de bolsa</label>
+                  <input name="packageCode" placeholder="PKG-2026-0001" required />
+                </div>
+                <div class="field">
+                  <label>Peso neto (g)</label>
+                  <input name="netWeight" type="number" placeholder="340" required />
+                </div>
+                <div class="field">
+                  <label>Fecha de tueste</label>
+                  <input name="roastDate" type="date" />
+                </div>
+                <div class="field">
+                  <label>Fecha de empaque</label>
+                  <input name="packagingDate" type="date" required />
+                </div>
+              </div>
+              <div class="actions">
+                <button class="btn primary" type="submit">Guardar producto</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3>Productos empacados</h3>
+            <p class="sub">Cada bolsa queda lista para consulta pública.</p>
+            <div id="packageList" class="list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="public" class="section hidden">
+        <div class="panel">
+          <h3>Consulta pública por código</h3>
+          <p class="sub">Simula la experiencia del consumidor final al escanear el QR.</p>
+          <div class="search-bar">
+            <input id="publicSearch" placeholder="Ingresa el código de bolsa, ej. PKG-2026-0001" />
+            <button class="btn primary" id="publicBtn">Ver trazabilidad</button>
+          </div>
+          <div id="publicResult"></div>
+        </div>
+      </section>
+
+      <section id="reports" class="section hidden">
+        <div class="content-grid" style="grid-template-columns: 1fr;">
+          <div class="panel">
+            <h3>Informes (PDF)</h3>
+            <p class="sub">Genera reportes profesionales y listos para impresión en formato PDF.</p>
+
+            <div style="display:grid; gap:12px; margin-top:8px;">
+              <div class="card">
+                <h4 style="margin:0 0 6px;">Actores y Fincas</h4>
+                <p style="margin:6px 0 0; color:var(--muted);">Listado formal de organizaciones y sus fincas asociadas.</p>
+                <div class="actions" style="margin-top:10px;">
+                  <button class="btn primary" id="reportOrgsBtn">Generar PDF — Actores & Fincas</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <h4 style="margin:0 0 6px;">Lotes y Eventos</h4>
+                <p style="margin:6px 0 0; color:var(--muted);">Reporte detallado de lotes con su historial de eventos.</p>
+                <div class="actions" style="margin-top:10px;">
+                  <button class="btn primary" id="reportLotsBtn">Generar PDF — Lotes & Eventos</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <h4 style="margin:0 0 6px;">Productos Empacados</h4>
+                <p style="margin:6px 0 0; color:var(--muted);">Resumen profesional de productos listos para venta (bolsas).</p>
+                <div class="actions" style="margin-top:10px;">
+                  <button class="btn primary" id="reportPackagesBtn">Generar PDF — Productos</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <h4 style="margin:0 0 6px;">Configuración de impresión</h4>
+                <p style="margin:6px 0 0; color:var(--muted);">Los PDFs usan un diseño formal: encabezado con marca, tablas legibles y pie de página con derechos de autor.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tools" class="section hidden">
+        <div class="content-grid" style="grid-template-columns: 1fr; gap:14px;">
+          <div class="panel">
+            <h3>Herramientas de administración</h3>
+            <p class="sub">Operaciones agrupadas por afinidad para facilitar la gestión de datos y configuración.</p>
+
+            <div class="tools-grid" style="margin-top:12px;">
+              <!-- Grupo: Datos de la empresa -->
+              <div class="tool-group">
+                <h4 style="margin:0 0 8px;">Datos de la empresa</h4>
+                <p style="margin:0 0 8px; color:var(--muted);">Información que aparecerá en encabezados y pies de los informes PDF.</p>
+                <form id="companyForm">
+                  <div class="form-grid" style="margin-bottom:8px;">
+                    <div class="field full">
+                      <label>Nombre de la empresa</label>
+                      <input id="companyName" name="name" placeholder="Nombre comercial" />
+                    </div>
+                    <div class="field">
+                      <label>Dirección</label>
+                      <input id="companyAddress" name="address" placeholder="Dirección legal" />
+                    </div>
+                    <div class="field">
+                      <label>Identificación / NIT</label>
+                      <input id="companyTax" name="taxId" placeholder="NIT / Registro" />
+                    </div>
+                    <div class="field full">
+                      <label>Contacto</label>
+                      <input id="companyContact" name="contact" placeholder="Correo o teléfono" />
+                    </div>
+                  </div>
+                  <div class="actions">
+                    <button class="btn primary" type="submit">Guardar datos de empresa</button>
+                    <button class="btn ghost" type="button" id="companyResetBtn">Restablecer</button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Grupo: Exportar / Importar -->
+              <div class="tool-group">
+                <h4 style="margin:0 0 8px;">Gestión de datos (Exportar / Importar)</h4>
+                <p style="margin:0 0 8px; color:var(--muted);">Respalda o restaura la base completa; también puedes copiar/pegar el JSON.</p>
+
+                <div style="display:grid; gap:10px; margin-bottom:8px;">
+                  <div>
+                    <strong>Exportar</strong>
+                    <p style="margin:6px 0 8px; color:var(--muted);">Descarga un respaldo en formato JSON.</p>
+                    <div class="actions">
+                      <button class="btn primary" id="exportBtn">Respaldo</button>
+                      <button class="btn secondary" id="copyJsonBtn">Copiar JSON al portapapeles</button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <strong>Importar</strong>
+                    <p style="margin:6px 0 8px; color:var(--muted);">Pega un JSON válido o selecciona un archivo .json para sobrescribir los datos actuales.</p>
+                    <textarea id="importPaste" placeholder='Pega aquí el JSON completo'></textarea>
+                    <div class="actions">
+                      <input id="importFile" type="file" accept="application/json" style="display:none;" />
+                      <button class="btn ghost" id="chooseFileBtn">Seleccionar archivo</button>
+                      <button class="btn primary" id="importBtn">Importar desde texto</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Grupo: Almacenamiento -->
+              <div class="tool-group">
+                <h4 style="margin:0 0 8px;">Almacenamiento</h4>
+                <p style="margin:0 0 8px; color:var(--muted);">Operaciones sobre localStorage y limpieza de la simulación.</p>
+                <div class="actions" style="margin-top:6px;">
+                  <button class="btn secondary" id="clearStorageBtn">Borrar Todo</button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="messageBox" class="message-box hidden" role="dialog" aria-modal="true" aria-labelledby="messageTitle">
+    <div class="message-card">
+      <header>
+        <h3 id="messageTitle">Aviso</h3>
+        <button id="messageClose" class="help-close" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="message-body" id="messageBody" style="min-height:48px;"></div>
+      <footer style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;">
+        <button id="messageCancel" class="btn ghost hidden">Cancelar</button>
+        <button id="messageOk" class="btn primary">OK</button>
+      </footer>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Help modal (opened via FAB) -->
+  <div id="helpModal" class="help-modal hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="help-modal-card">
+      <header>
+        <h2 id="helpTitle">Ayuda rápida — Coffe Trace</h2>
+        <button id="helpClose" class="help-close" aria-label="Cerrar ayuda">✕</button>
+      </header>
+      <div class="help-body">
+        <p><strong>Introducción:</strong> Coffe Trace es una simulación local para registrar la trazabilidad del café desde productor hasta bolsa final.</p>
+        <p><strong>Objetivo:</strong> Permitir probar flujos de registro, eventos y consultas públicas sin servidor, usando localStorage.</p>
+
+        <h4>Descripción de opciones</h4>
+        <ul>
+          <li><strong>Resumen ejecutivo:</strong> KPIs y accesos rápidos.</li>
+          <li><strong>Actores y fincas:</strong> Registra organizaciones y sus fincas.</li>
+          <li><strong>Lotes y eventos:</strong> Crea lotes y agrega hitos (cosecha, secado, tueste, etc.).</li>
+          <li><strong>Empaque y QR:</strong> Genera productos empacados listos para consulta pública.</li>
+          <li><strong>Consulta pública:</strong> Simula la vista que vería un consumidor al escanear el código de bolsa.</li>
+          <li><strong>Herramientas:</strong> Exporta/importa tu base en JSON o limpia localStorage.</li>
+        </ul>
+
+        <h4>Ejemplo paso a paso (completo)</h4>
+        <ol>
+          <li>Haz clic en <em>Cargar datos demo</em> en la pantalla principal.</li>
+          <li>Ve a <em>Actores y fincas</em> para revisar las organizaciones y la finca creada por el demo.</li>
+          <li>En <em>Lotes y eventos</em> revisa el lote <code>SV-2026-0001</code> y sus eventos; crea eventos adicionales si quieres.</li>
+          <li>En <em>Empaque y QR</em> selecciona el lote tostado y genera una bolsa con código <code>PKG-2026-0001</code>.</li>
+          <li>Finalmente, abre <em>Consulta pública</em> e ingresa <code>PKG-2026-0001</code> para ver la experiencia del consumidor.</li>
+        </ol>
+
+        <p style="margin-top:10px; color:var(--muted); font-size:0.95rem;">Consejo: usa Herramientas → Exportar para guardar tu trabajo y poder restaurarlo luego con Importar.</p>
+      </div>
+
+      <footer class="help-footer">
+        <small>© Carlos Alfredo Castillo Flores — Coffe Trace — Powered by ITCPO · v3.2</small>
+        <button id="helpGotIt" class="btn primary">Entendido</button>
+      </footer>
+    </div>
+  </div>
+
+  <button id="helpFab" class="help-fab" aria-label="Ayuda">?</button>
+
+  <!-- Confirmación personalizada para "Borrar Todo" -->
+  <div id="confirmModal" class="help-modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="help-modal-card" style="max-width:420px;">
+      <header>
+        <h2 id="confirmTitle">Confirmar limpieza</h2>
+        <button id="confirmClose" class="help-close" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="help-body">
+        <p>Esta acción borrará <strong>todos</strong> los datos guardados en el navegador (localStorage). ¿Deseas continuar?</p>
+      </div>
+      <footer class="help-footer" style="margin-top:12px;">
+        <small style="color:var(--muted);">Esta operación no se puede deshacer.</small>
+        <div style="display:flex; gap:8px;">
+          <button id="confirmCancel" class="btn ghost">Cancelar</button>
+          <button id="confirmProceed" class="btn secondary">Borrar Todo</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
